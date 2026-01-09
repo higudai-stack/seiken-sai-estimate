@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>御見積書（精研様式）</title>
+  <style>
+    /* =========
+       A4 印刷最適化
+       ========= */
+    @page { size: A4; margin: 10mm 13mm 10mm 10mm; } /* 少し縮めてA4に確実に収める */
+    @media print {
+      .no-print { display: none !important; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .sheet-wrap{ padding:0 !important; }
+      .sheet{ box-shadow:none !important; }
+    }
+
+    :root{
+      --border: #000;
+      --muted: #222;
+      --thin: 1px;
+      --thick: 2px;
+      --font: 11.5px; /* ほんの少しだけ小さく */
+    }
+    body{
+      margin: 0;
+      background: #f3f3f3;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+      color: #000;
+      font-size: var(--font);
+      line-height: 1.32;
+    }
+
+    /* 画面表示時の用紙感 */
+    .sheet-wrap{
+      padding: 14px 0 30px;
+      display: flex;
+      justify-content: center;
+    }
+    .sheet{
+      width: 210mm;
+      min-height: 297mm;
+      background: #fff;
+      box-shadow: 0 2px 16px rgba(0,0,0,.12);
+      padding: 10mm; /* @page marginと合わせて詰める */
+      box-sizing: border-box;
+    }
+
+    /* 上部操作ボタン */
+    .toolbar{
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      padding: 10px 0;
+    }
+    .btn{
+      border: 1px solid #333;
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn:hover{ background:#f7f7f7; }
+
+    /* ヘッダ */
+    .header{
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: start;
+      gap: 6px;
+    }
+    .header .no{
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .header .title{
+      text-align: center;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: .15em;
+      margin-top: 2px;
+    }
+    .header .date{
+      text-align: right;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* 宛先 + 発行者 */
+    .top-block{
+      margin-top: 6mm;             /* ここを詰める（重要） */
+      display: grid;
+      grid-template-columns: 1fr 68mm; /* 右側を少し狭くしてはみ出し余地を減らす */
+      gap: 5mm;                      /* ここも詰める */
+      align-items: start;
+    }
+    .to{
+      padding-top: 2mm;             /* ここも詰める */
+    }
+    .to .to-name{
+      font-size: 21px;
+      font-weight: 900;
+      border-bottom: var(--thick) solid var(--border);
+      padding-bottom: 2.2mm;
+      display: inline-block;
+      min-width: 115mm;
+    }
+    .to .to-sub{
+      display: none; /* ★修正①：ここ（宛名側）の文言は消す */
+    }
+
+    .issuer{
+      border: var(--thin) solid var(--border);
+      padding: 3mm;     /* 右枠の内側余白を詰める */
+      box-sizing: border-box;
+      font-size: 11px;
+    }
+    .issuer .issuer-name{
+      font-weight: 900;
+      font-size: 13.5px;
+      margin-bottom: 1.5mm;
+    }
+    .issuer .row{
+      display: flex;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .issuer .row .k{ width: 16mm; font-weight: 700; }
+    .issuer .row .v{ flex: 1; white-space: normal; }
+
+.issuer{
+  position: relative; /* 印鑑を枠内に固定する基準 */
+}
+
+.inkan{
+  position: absolute;
+  right: 6mm;     /* 右からの距離：罫線欠け対策で少し内側 */
+  top: 6mm;       /* 上からの距離 */
+  width: 18mm;    /* 印鑑サイズ：ここで調整 */
+  height: auto;
+  opacity: 0.95;  /* 少し馴染ませる */
+}
+
+
+
+    .issuer .tantou{
+      margin-top: 3mm;             /* ★修正③：住所〜担当者の間隔を詰める */
+      border-top: 1px dashed #777;
+      padding-top: 2mm;
+      font-weight: 700;
+    }
+
+    /* 総額・挨拶 */
+    .summary{
+      margin-top: 4mm;  /* 宛名と総額の間を詰める（重要） */
+      border-top: var(--thin) solid var(--border);
+      border-bottom: var(--thin) solid var(--border);
+      padding: 3mm 0;
+    }
+    .summary .msg{
+      margin: 0 0 2mm;
+      font-weight: 700;
+    }
+    .summary .grand{
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .summary .grand .label{
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: .05em;
+    }
+    .summary .grand .value{
+      font-weight: 900;
+      font-size: 19px;
+      letter-spacing: .04em;
+    }
+    .yen{ font-variant-numeric: tabular-nums; }
+
+    /* 条件 */
+    .terms{
+      margin-top: 4mm; /* 少し詰める */
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+    }
+    .terms th, .terms td{
+      border: var(--thin) solid var(--border);
+      padding: 2.3mm 2.6mm;
+      vertical-align: top;
+    }
+    .terms th{
+      width: 22mm;
+      background: #f7f7f7;
+      text-align: left;
+      font-weight: 900;
+    }
+
+    /* 明細 */
+    .items{
+      margin-top: 4mm; /* 少し詰める */
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .items th, .items td{
+      border: var(--thin) solid var(--border);
+      padding: 2.0mm 2.3mm;
+      vertical-align: top;
+    }
+    .items thead th{
+      background: #f7f7f7;
+      font-weight: 900;
+      text-align: center;
+    }
+    .items .col-name{ width: auto; text-align: left; }
+    .items .col-qty{ width: 14mm; text-align: center; }
+    .items .col-unit{ width: 26mm; text-align: right; }
+    .items .col-amt{ width: 28mm; text-align: right; }
+
+    .desc-row td{
+      padding-top: 1.4mm;
+      padding-bottom: 1.4mm;
+    }
+    .muted{ color: #222; }
+
+    /* 集計 */
+    .totals-wrap{
+      margin-top: 3.5mm;
+      display: grid;
+      grid-template-columns: 1fr 60mm;
+      gap: 5mm;
+      align-items: start;
+    }
+    .note-box{
+      border: var(--thin) solid var(--border);
+      padding: 2.7mm;
+      min-height: 22mm;
+      font-size: 11px;
+    }
+    .totals{
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+    }
+    .totals th, .totals td{
+      border: var(--thin) solid var(--border);
+      padding: 2.0mm 2.3mm;
+    }
+    .totals th{
+      background: #f7f7f7;
+      text-align: left;
+      font-weight: 900;
+    }
+    .totals td{
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+    }
+
+    /* 注意書き */
+    .footer-notes{
+      margin-top: 4mm;
+      border-top: var(--thin) solid var(--border);
+      padding-top: 2.5mm;
+      font-size: 10.5px;
+    }
+    .footer-notes .red{
+      color: #b00000;
+      font-weight: 900;
+    }
+    .footer-notes ul{
+      margin: 2mm 0 0 18px;
+      padding: 0;
+    }
+    .footer-notes li{ margin: 1mm 0; }
+
+    .right{ text-align: right; }
+    .center{ text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <button class="btn" onclick="window.print()">印刷 / PDF保存</button>
+    <button class="btn" onclick="resetSample()">サンプルに戻す</button>
+  </div>
+
+  <div class="sheet-wrap">
+    <div class="sheet" id="sheet">
+      <!-- ヘッダ -->
+      <div class="header">
+        <div class="no" id="quoteNo">No.SEI1595</div>
+        <div class="title">御 見 積 書</div>
+        <div class="date" id="quoteDate">令和 7 年 12 月 5 日</div>
+      </div>
+
+      <!-- 宛先＋発行者 -->
+      <div class="top-block">
+        <div class="to">
+          <div class="to-name" id="toName">株式会社 豊建工　御中</div>
+          <div class="to-sub" id="subjectLine">下記の通り、御見積申し上げます。</div>
+        </div>
+
+        <div class="issuer">
+          <div class="issuer-name">株式会社 精研</div>
+          <div>〒573-0102</div>
+          <div>大阪府枚方市長尾家具町3-12-3</div>
+          <div class="row"><div class="k">TEL</div><div class="v">072-856-8253</div></div>
+          <div class="row"><div class="k">FAX</div><div class="v">072-856-8254</div></div>
+
+          <img class="inkan" src="inkan.png" alt="精研 印鑑">
+
+
+          <div class="tantou" id="tantou">担当者　八田 雅隆</div>
+        </div>
+      </div>
+
+      <!-- 総額（ここだけ「下記の通り…」を残す） -->
+      <div class="summary">
+        <p class="msg">下記の通り、御見積申し上げます。</p>
+        <div class="grand">
+          <div class="label">総金額</div>
+          <div class="value yen" id="grandTotal">¥ 1,743,500 -</div>
+        </div>
+      </div>
+
+      <!-- 条件 -->
+      <table class="terms" aria-label="条件">
+        <tr>
+          <th>納期</th>
+          <td id="termNouki">受注後 約3ヵ月</td>
+          <th>受渡場所</th>
+          <td id="termUketori">御社ご指定場所</td>
+        </tr>
+        <tr>
+          <th>支払条件</th>
+          <td id="termShiharai">納入時 現金一括払い</td>
+          <th>見積有効期限</th>
+          <td id="termYuko">30日</td>
+        </tr>
+      </table>
+
+      <!-- 明細 -->
+      <table class="items" aria-label="明細">
+        <thead>
+          <tr>
+            <th class="col-name">品名及び仕様</th>
+            <th class="col-qty">数量</th>
+            <th class="col-unit">単価</th>
+            <th class="col-amt">金額</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+
+      <!-- 集計＋備考 -->
+      <div class="totals-wrap">
+        <div class="note-box">
+          <div class="red" id="noteRed">本見積書の有効期限は30日です。有効期限が切れた場合は、再見積となります。</div>
+          <div style="margin-top:2mm" id="noteFree"></div>
+        </div>
+
+        <table class="totals" aria-label="合計">
+          <tr><th>小計</th><td class="yen" id="subTotal">1,585,000</td></tr>
+          <tr><th>消費税</th><td class="yen" id="taxTotal">158,500</td></tr>
+          <tr><th>合計</th><td class="yen" id="finalTotal">1,743,500</td></tr>
+        </table>
+      </div>
+
+      <!-- 注意書き -->
+      <div class="footer-notes">
+        <div class="red">【注意事項】</div>
+        <ul id="footerList">
+          <li>製品保証期間は納入日より1年間です。</li>
+          <li>保証延長サービス「安心サポート」の同時加入をお勧めしております。</li>
+          <li>WriterPlusはIllustratorからのベクトルデータ取込はできません。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE = {
+      quoteNo: "No.SEI1595",
+      quoteDate: "令和 7 年 12 月 5 日",
+      toName: "株式会社 豊建工　御中",
+      tantou: "担当者　八田 雅隆",
+
+      terms: {
+        nouki: "受注後 約3ヵ月",
+        uketori: "御社ご指定場所",
+        shiharai: "納入時 現金一括払い",
+        yuko: "30日"
+      },
+
+      items: [
+        { type: "item", name: "タジマ1頭式8色刺繍機「TAJIMA彩」", qty: 1, unit: 1100000 },
+        { type: "desc", name: "型式：MDP-S0801C(200×300)S" },
+        { type: "desc", name: "標準付属：袋物枠 200×300、100×100 各1個付" },
+        { type: "desc", name: "標準付属：データ作成ソフト「WriterPlus」" },
+        { type: "desc", name: "標準付属：日本語フォント（楷書体、太ゴシック体）" },
+
+        { type: "item", name: "小型下糸巻装置", qty: 1, unit: 28000 },
+        { type: "item", name: "Mフレームスターターキット：彩", qty: 1, unit: 71000 },
+        { type: "item", name: "靴枠セット", qty: 1, unit: 57000 },
+        { type: "item", name: "5年間あんしん定額サポート", qty: 1, unit: 132000 },
+        { type: "item", name: "運送据付・セットアップ及び講習費用（近畿）", qty: 1, unit: 60000 },
+      ],
+
+      noteRed: "本見積書の有効期限は30日です。有効期限が切れた場合は、再見積となります。",
+      noteFree: "",
+
+      taxRate: 0.10,
+      taxRounding: "round"
+    };
+
+    function yen(n){
+      const s = Math.trunc(n).toString();
+      return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    function calcTax(subtotal, rate, rounding){
+      const raw = subtotal * rate;
+      if (rounding === "floor") return Math.floor(raw);
+      if (rounding === "ceil") return Math.ceil(raw);
+      return Math.round(raw);
+    }
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function render(data){
+      document.getElementById("quoteNo").textContent = data.quoteNo;
+      document.getElementById("quoteDate").textContent = data.quoteDate;
+      document.getElementById("toName").textContent = data.toName;
+      document.getElementById("tantou").textContent = data.tantou;
+
+      document.getElementById("termNouki").textContent = data.terms.nouki;
+      document.getElementById("termUketori").textContent = data.terms.uketori;
+      document.getElementById("termShiharai").textContent = data.terms.shiharai;
+      document.getElementById("termYuko").textContent = data.terms.yuko;
+
+      const tbody = document.getElementById("itemsBody");
+      tbody.innerHTML = "";
+
+      let subtotal = 0;
+
+      for (const row of data.items){
+        if (row.type === "desc"){
+          const tr = document.createElement("tr");
+          tr.className = "desc-row";
+          tr.innerHTML = `
+            <td class="muted">${escapeHtml(row.name)}</td>
+            <td></td><td></td><td></td>
+          `;
+          tbody.appendChild(tr);
+          continue;
+        }
+
+        const amount = (row.qty ?? 0) * (row.unit ?? 0);
+        subtotal += amount;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(row.name)}</td>
+          <td class="center">${row.qty ?? ""}</td>
+          <td class="right yen">${row.unit != null ? yen(row.unit) : ""}</td>
+          <td class="right yen">${yen(amount)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      const tax = calcTax(subtotal, data.taxRate, data.taxRounding);
+      const total = subtotal + tax;
+
+      document.getElementById("subTotal").textContent = yen(subtotal);
+      document.getElementById("taxTotal").textContent = yen(tax);
+      document.getElementById("finalTotal").textContent = yen(total);
+      document.getElementById("grandTotal").textContent = `¥ ${yen(total)} -`;
+
+      document.getElementById("noteRed").textContent = data.noteRed;
+      document.getElementById("noteFree").textContent = data.noteFree || "";
+    }
+
+    function resetSample(){
+      render(structuredClone(SAMPLE));
+    }
+
+    render(structuredClone(SAMPLE));
+  </script>
+</body>
+</html>
